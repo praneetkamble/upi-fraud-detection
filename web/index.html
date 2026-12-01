@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UPI-style fraud detection · LightGBM in your browser</title>
+<meta name="description" content="A LightGBM fraud model trained on 6.3 million synthetic mobile-money transactions, with honest held-out results. Score a transaction in your browser.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <p class="kicker">Machine learning project · Praneet Kamble</p>
+    <h1>Fraud detection for UPI-style payments</h1>
+    <p class="lede">A LightGBM model trained on 6.3 million simulated mobile-money transactions. It only uses what an app knows <em>before</em> the money moves, and it runs right here in your browser, with no server involved.</p>
+    <div class="stats" id="stats"></div>
+    <p class="note">The data is <strong>synthetic</strong> (PaySim) and not real UPI traffic. A one-line rule already catches most of its fraud, so read <a href="#honest">what these numbers do and don't show</a> before you're impressed by them.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="try">
+    <h2>Score a transaction</h2>
+    <p class="sub">Pick a real transaction from the held-out test set, or type your own.</p>
+    <div class="presets" id="presets"></div>
+    <div class="grid">
+      <form id="form" class="card" autocomplete="off">
+        <label>Type
+          <select name="type">
+            <option value="TRANSFER">Transfer to another person</option>
+            <option value="CASH_OUT">Cash out</option>
+            <option value="PAYMENT">Payment to a merchant</option>
+            <option value="CASH_IN">Cash in</option>
+            <option value="DEBIT">Debit</option>
+          </select>
+        </label>
+        <label>Amount <input name="amount" type="number" min="0" step="0.01" required></label>
+        <label>Sender's balance before <input name="oldbalanceOrg" type="number" min="0" step="0.01" required></label>
+        <label>Receiver's balance before <input name="oldbalanceDest" type="number" min="0" step="0.01" required></label>
+        <label>Hour of day (0–23) <input name="hour" type="number" min="0" max="23" step="1" required></label>
+        <label class="check"><input name="destIsMerchant" type="checkbox"> Receiver is a merchant</label>
+        <p class="tiny">Amounts are in the dataset's own units, not rupees.</p>
+      </form>
+      <div class="card result" id="result" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section id="results">
+    <h2>Results on the held-out test set</h2>
+    <p class="sub" id="splitText"></p>
+    <div class="tablewrap"><table id="table"></table></div>
+    <div class="grid two">
+      <figure class="card"><img src="pr_curve.png" alt="Precision-recall curves for each model on the test set" loading="lazy"><figcaption>Precision vs recall on the test set.</figcaption></figure>
+      <div class="card" id="confusion"></div>
+    </div>
+  </section>
+
+  <section id="honest">
+    <h2>What these numbers do and don't show</h2>
+    <ul class="honest" id="honestList"></ul>
+  </section>
+
+  <section id="how">
+    <h2>How it was built</h2>
+    <ul class="honest">
+      <li><strong>Split by time, not at random.</strong> Rows are ordered by simulated hour: the first 70% train the model, the next 10% choose when to stop training and where to set the alert threshold, and the last 20% are used once for the numbers above.</li>
+      <li><strong>Only "before" information.</strong> The model sees the amount, type, hour and both balances <em>before</em> the transaction. The "after" balances leak the answer in this dataset, so they are only used in one comparison row, labelled "leaky".</li>
+      <li><strong>Baselines first.</strong> A one-line rule and a logistic regression are scored the same way, so you can see what LightGBM actually adds.</li>
+      <li><strong>Same model in the browser.</strong> The trees are exported to JSON and walked in JavaScript. Against LightGBM on 2,000 test rows, the scores match to within 1e-8. The bars are TreeSHAP values, also computed in the browser. On the demo transactions they match LightGBM's own <code>pred_contrib</code> output to 4 decimal places.</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <a href="https://github.com/praneetkamble/upi-fraud-detection">Code on GitHub</a> · <a href="https://m-10-nu.vercel.app">Praneet Kamble's portfolio</a> · Data: <a href="https://www.kaggle.com/datasets/ealaxi/paysim1">PaySim</a> (CC BY-SA 4.0)
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

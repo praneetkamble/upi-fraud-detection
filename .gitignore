@@ -1,0 +1,9 @@
+data/*.csv
+data/*.parquet
+data/*snap*
+__pycache__/
+.venv/
+venv/
+.vercel
+web/.vercel
+.env*
